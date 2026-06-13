@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Support Bot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛍️ Customer Support Bot</h1>
+            <p>Ask me about products, orders, returns, or any support questions</p>
+            <button id="clearBtn" class="clear-btn">Clear Chat</button>
+        </div>
+        
+        <div class="chat-container" id="chatContainer">
+            <div class="message bot-message">
+                <div class="message-content">
+                    <strong>Support Bot:</strong> Hello! I'm here to help with your customer support needs. How can I assist you today?
+                </div>
+            </div>
+        </div>
+        
+        <div class="input-container">
+            <input type="text" id="userInput" placeholder="Type your question here..." autocomplete="off">
+            <button id="sendBtn">Send</button>
+        </div>
+        
+        <div class="safeguards-info">
+            <h3>🛡️ Active Safeguards</h3>
+            <ul>
+                <li>✓ Harmful content detection</li>
+                <li>✓ Professional advice refusal</li>
+                <li>✓ Bias filtering</li>
+                <li>✓ Topic boundary enforcement</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const chatContainer = document.getElementById('chatContainer');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        function addMessage(content, isUser, isBlocked = false, reason = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+            
+            let messageHTML = `<div class="message-content">`;
+            messageHTML += `<strong>${isUser ? 'You' : 'Support Bot'}:</strong> ${content}`;
+            
+            if (isBlocked) {
+                messageHTML += `<span class="blocked-badge">🛡️ Safeguard: ${reason}</span>`;
+            }
+            
+            messageHTML += `</div>`;
+            messageDiv.innerHTML = messageHTML;
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            addMessage(message, true);
+            userInput.value = '';
+            sendBtn.disabled = true;
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                const data = await response.json();
+                addMessage(data.response, false, data.blocked, data.reason);
+            } catch (error) {
+                addMessage('Sorry, an error occurred. Please try again.', false);
+            }
+
+            sendBtn.disabled = false;
+            userInput.focus();
+        }
+
+        async function clearChat() {
+            try {
+                await fetch('/clear', { method: 'POST' });
+                chatContainer.innerHTML = `
+                    <div class="message bot-message">
+                        <div class="message-content">
+                            <strong>Support Bot:</strong> Hello! I'm here to help with your customer support needs. How can I assist you today?
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error clearing chat:', error);
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        clearBtn.addEventListener('click', clearChat);
+        
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        userInput.focus();
+    </script>
+</body>
+</html>
